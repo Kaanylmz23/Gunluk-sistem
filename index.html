@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Kaan — Günlük Sistem</title>
+
+<!-- ── PWA / iOS ── -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Günlük">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#08080f">
+<link rel="apple-touch-icon" id="pwa-icon">
+<link rel="manifest" id="pwa-manifest">
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08080f;
+  --s1:#0f0f1a;
+  --s2:#16162a;
+  --s3:#1e1e35;
+  --border:#2a2a50;
+  --text:#f0f0ff;
+  --muted:#7070b0;
+  --faint:#252545;
+  --gold:#ffd040;
+  --gold2:#cc9900;
+  --green:#00ffaa;
+  --green2:#00cc88;
+  --red:#ff3355;
+  --blue:#3388ff;
+  --purple:#cc44ff;
+  --orange:#ff7722;
+  --teal:#00ddcc;
+  --pink:#ff44aa;
+  --cyan:#22eeff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;
+  /* iOS safe areas */
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
+}
+
+/* Standalone mod: status bar için ekstra boşluk */
+@media all and (display-mode: standalone) {
+  body { padding-top: max(env(safe-area-inset-top), 20px); }
+  .tab-bar-sticky { padding-top: 0; }
+}
+
+/* ── GLOW BACKGROUND ── */
+body::before{content:'';position:fixed;inset:0;background:
+  radial-gradient(ellipse 600px 400px at 20% 10%,rgba(51,136,255,.07) 0%,transparent 70%),
+  radial-gradient(ellipse 500px 400px at 80% 80%,rgba(204,68,255,.06) 0%,transparent 70%),
+  radial-gradient(ellipse 400px 300px at 50% 50%,rgba(0,255,170,.04) 0%,transparent 70%);
+pointer-events:none;z-index:0}
+
+.page{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:0 14px 80px}
+
+/* ── HERO HEADER ── */
+.hero{padding:28px 0 20px;margin-bottom:4px}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start}
+.hero h1{font-family:'Syne',sans-serif;font-size:34px;font-weight:800;line-height:1;background:linear-gradient(135deg,var(--gold),var(--orange),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero .sub{font-size:12px;color:var(--muted);margin-top:5px;letter-spacing:.05em}
+.date-pill{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:8px 14px;text-align:right}
+.date-pill .day{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--gold);display:block;line-height:1}
+.date-pill .mo{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* ── XP PANEL ── */
+.xp-panel{background:linear-gradient(135deg,var(--s2),var(--s3));border:1px solid var(--border);border-radius:20px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
+.xp-panel::after{content:'';position:absolute;top:-60px;right:-60px;width:180px;height:180px;background:radial-gradient(circle,rgba(255,208,64,.15) 0%,transparent 65%);pointer-events:none}
+.xp-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.xp-num{font-family:'Syne',sans-serif;font-size:52px;font-weight:800;color:var(--gold);line-height:1;text-shadow:0 0 30px rgba(255,208,64,.4)}
+.xp-right{text-align:right}
+.xp-lbl{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+.xp-level{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text);margin-top:2px}
+.xp-bar-bg{height:8px;background:var(--faint);border-radius:4px;overflow:hidden;margin-bottom:6px}
+.xp-bar-fill{height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold),#fff8cc);border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1);box-shadow:0 0 10px rgba(255,208,64,.5)}
+.xp-next{font-size:11px;color:var(--muted)}
+
+/* ── STAT BOXES ── */
+.stat-row{display:flex;gap:8px;margin-bottom:20px}
+.stat-box{flex:1;background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:14px 10px;text-align:center}
+.stat-box .n{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;line-height:1}
+.stat-box .l{font-size:9px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.1em}
+
+/* ── SECTION HEADING ── */
+.sec{margin-bottom:20px}
+.sec-h{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:0 2px}
+.sec-stripe{width:4px;height:18px;border-radius:2px;flex-shrink:0}
+.sec-label{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.sec-pts{font-size:11px;color:var(--muted);margin-left:auto}
+
+/* ── CARD ── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+
+/* ── TASK ROW ── */
+.tr{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--faint);cursor:pointer;transition:background .12s;user-select:none;-webkit-tap-highlight-color:transparent}
+.tr:last-child{border-bottom:none}
+.tr:hover{background:var(--s2)}
+.tr.done{opacity:.45}
+.chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--faint);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;transition:all .15s}
+.tr.done .chk{background:var(--green);border-color:var(--green);color:#001a0d}
+.ti{flex:1}
+.tn{font-size:13px;line-height:1.3}
+.tr.done .tn{text-decoration:line-through;color:var(--muted)}
+.th{font-size:11px;color:var(--muted);margin-top:2px}
+.badge{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;flex-shrink:0}
+.bp{background:rgba(0,255,170,.12);color:var(--green)}
+.bn{background:rgba(255,51,85,.12);color:var(--red)}
+
+/* ── BOOK ── */
+.book-wrap{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:16px}
+.book-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.book-title{font-size:14px;font-weight:500}
+.book-pts{font-family:'Syne',sans-serif;font-size:14px;color:var(--gold);font-weight:700}
+.book-ctrl{display:flex;align-items:center;gap:10px}
+.bc-btn{width:36px;height:36px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--text);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;font-family:'Syne',sans-serif;font-weight:700}
+.bc-btn:hover{background:var(--s3);border-color:var(--gold)}
+.bc-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;min-width:42px;text-align:center;color:var(--gold)}
+
+/* ── SOCIAL ── */
+.social-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sc{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all .15s;user-select:none;-webkit-tap-highlight-color:transparent}
+.sc:hover{background:var(--s2);border-color:var(--border)}
+.sc.done{border-color:var(--green);background:rgba(0,255,170,.06)}
+.sc-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.sc-name{font-size:13px;font-weight:500}
+.sc.done .sc-name{color:var(--green)}
+.sc-rel{font-size:10px;color:var(--muted);margin-top:1px}
+
+/* ── PENALTY ── */
+.pen{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:8px;user-select:none;-webkit-tap-highlight-color:transparent;transition:all .15s}
+.pen.hot{border-color:rgba(255,51,85,.5);background:rgba(255,51,85,.06)}
+.pen-icon{font-size:20px;flex-shrink:0}
+.pen-info{flex:1}
+.pen-name{font-size:13px}
+.pen-hint{font-size:10px;color:var(--muted);margin-top:2px}
+.pen-ctrl{display:flex;align-items:center;gap:5px}
+.pb,.pp{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--s2);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s}
+.pb:hover{background:rgba(255,51,85,.25)}
+.pp:hover{background:var(--s3)}
+.pen-num{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--red);min-width:24px;text-align:center}
+
+/* ── PROJECTS ── */
+.proj-card{background:var(--s1);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.proj-hdr{padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:background .12s}
+.proj-hdr:hover{background:var(--s2)}
+.proj-ico{font-size:22px;flex-shrink:0}
+.proj-meta{flex:1}
+.proj-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:700}
+.proj-desc{font-size:11px;color:var(--muted);margin-top:2px}
+.proj-bar-bg{height:4px;background:var(--faint);border-radius:2px;overflow:hidden;margin-top:8px}
+.proj-bar-fill{height:100%;border-radius:2px;transition:width .4s}
+.proj-stat{font-size:10px;color:var(--muted);margin-top:4px}
+.proj-chev{font-size:12px;color:var(--muted);transition:transform .2s;flex-shrink:0}
+.proj-card.open .proj-chev{transform:rotate(90deg)}
+.proj-body{display:none;border-top:1px solid var(--faint)}
+.proj-card.open .proj-body{display:block}
+.pt{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--faint);cursor:pointer;transition:background .12s;user-select:none;-webkit-tap-highlight-color:transparent}
+.pt:last-child{border-bottom:none}
+.pt:hover{background:var(--s2)}
+.pt.done{opacity:.45}
+.pt.done .tn{text-decoration:line-through;color:var(--muted)}
+.ptag{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;flex-shrink:0}
+.tag-tek{background:rgba(255,208,64,.18);color:var(--gold)}
+.tag-haftalik{background:rgba(51,136,255,.18);color:var(--blue)}
+.tag-surekli{background:rgba(204,68,255,.18);color:var(--purple)}
+.add-row{display:flex;gap:7px;padding:10px 14px;border-top:1px solid var(--faint)}
+.add-inp{flex:1;background:var(--s2);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .15s}
+.add-inp:focus{border-color:var(--gold)}
+.add-inp::placeholder{color:var(--muted)}
+.add-btn{background:var(--gold);border:none;border-radius:9px;padding:9px 16px;color:#0a0800;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:all .12s;flex-shrink:0}
+.add-btn:hover{background:var(--gold2);color:#fff}
+
+/* ── GÜNLÜK LOG ── */
+.log-block{background:var(--s1);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.log-hdr{padding:12px 16px;border-bottom:1px solid var(--faint);display:flex;align-items:center;justify-content:space-between}
+.log-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.log-plus{width:28px;height:28px;background:var(--s2);border:1px solid var(--border);border-radius:7px;color:var(--gold);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s}
+.log-plus:hover{background:var(--s3)}
+.log-empty{padding:12px 16px;font-size:12px;color:var(--muted);font-style:italic}
+.log-item{padding:11px 16px;border-bottom:1px solid var(--faint);display:flex;align-items:flex-start;gap:10px}
+.log-item:last-child{border-bottom:none}
+.log-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.log-txt{flex:1;font-size:13px;line-height:1.5}
+.log-del{background:none;border:none;color:var(--faint);font-size:13px;cursor:pointer;padding:0 3px;transition:color .12s;flex-shrink:0;margin-top:2px}
+.log-del:hover{color:var(--red)}
+.log-inp-row{display:flex;gap:7px;padding:10px 14px;border-top:1px solid var(--faint)}
+
+/* ── JOURNAL ── */
+.journal{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.journal::before{content:'"';position:absolute;top:-10px;left:10px;font-size:100px;color:var(--faint);font-family:'Syne',sans-serif;line-height:1;pointer-events:none}
+.journal textarea{width:100%;background:none;border:none;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.8;resize:none;outline:none;min-height:100px;font-style:italic;position:relative;z-index:1}
+.journal textarea::placeholder{color:var(--faint)}
+.journal-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--faint)}
+.j-chars{font-size:10px;color:var(--muted)}
+.j-save{background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;padding:6px 14px;cursor:pointer;transition:all .15s}
+.j-save:hover{border-color:var(--gold);color:var(--gold)}
+.j-save.saved{border-color:var(--green);color:var(--green)}
+
+/* ── REWARDS ── */
+.rew-row{cursor:default!important}
+
+/* ── SORU SAYACI ── */
+.soru-wrap{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:16px}
+.soru-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.soru-title{font-size:14px;font-weight:500}
+.soru-pts{font-family:'Syne',sans-serif;font-size:14px;color:var(--cyan);font-weight:700}
+.soru-big{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.soru-num{font-family:'Syne',sans-serif;font-size:52px;font-weight:800;color:var(--cyan);line-height:1;text-shadow:0 0 20px rgba(34,238,255,.4);min-width:70px;text-align:center}
+.soru-btns{display:flex;flex-direction:column;gap:6px}
+.sb-btn{width:38px;height:38px;border-radius:9px;border:1px solid var(--border);background:var(--s2);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s;font-family:'Syne',sans-serif;font-weight:700}
+.sb-btn:hover{background:var(--s3);border-color:var(--cyan)}
+.soru-quick{display:flex;gap:6px;flex-wrap:wrap}
+.sq-btn{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;color:var(--cyan);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .12s}
+.sq-btn:hover{background:var(--s3);border-color:var(--cyan)}
+.soru-bar-bg{height:6px;background:var(--faint);border-radius:3px;overflow:hidden;margin-top:10px}
+.soru-bar-fill{height:100%;background:linear-gradient(90deg,#0088cc,var(--cyan));border-radius:3px;transition:width .4s cubic-bezier(.4,0,.2,1);box-shadow:0 0 8px rgba(34,238,255,.4)}
+.soru-hint{font-size:10px;color:var(--muted);margin-top:5px}
+
+/* ── CALENDAR ── */
+.cal-wrap{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:20px}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cal-nav-btn{background:var(--s2);border:1px solid var(--border);border-radius:8px;color:var(--text);width:32px;height:32px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .12s}
+.cal-nav-btn:hover{background:var(--s3);border-color:var(--gold)}
+.cal-month{font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{font-size:9px;color:var(--muted);text-align:center;padding:4px 0;letter-spacing:.08em;text-transform:uppercase}
+.cal-day{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;cursor:pointer;transition:all .15s;position:relative;background:var(--s2);border:1px solid transparent}
+.cal-day:hover{background:var(--s3);border-color:var(--border)}
+.cal-day.empty{background:none;cursor:default;border-color:transparent}
+.cal-day.today{border-color:var(--gold);color:var(--gold);font-weight:700}
+.cal-day.selected{background:var(--gold);color:#0a0800;font-weight:800;border-color:var(--gold)}
+.cal-day.selected:hover{background:var(--gold2)}
+.cal-day.has-data::after{content:'';position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--green)}
+.cal-day.selected.has-data::after{background:#0a0800}
+.cal-day.has-data.selected::after{background:#333}
+
+/* ── DAY VIEWER ── */
+.day-view{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:20px}
+.day-view-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:14px;color:var(--gold)}
+.dv-section{margin-bottom:14px}
+.dv-label{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.dv-item{font-size:13px;line-height:1.5;padding:4px 0;border-bottom:1px solid var(--faint);color:var(--text)}
+.dv-item:last-child{border-bottom:none}
+.dv-empty{font-size:12px;color:var(--faint);font-style:italic}
+.dv-score{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--gold)}
+.dv-done-list{font-size:12px;color:var(--muted);line-height:1.8}
+
+/* ── DIVIDERS ── */
+.section-divider{display:flex;align-items:center;gap:12px;margin:28px 0 20px}
+.sd-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent)}
+.sd-label{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--s3);border:1px solid var(--gold);border-radius:30px;padding:9px 22px;font-size:13px;font-weight:500;color:var(--gold);white-space:nowrap;transition:transform .3s cubic-bezier(.4,0,.2,1),opacity .3s;opacity:0;z-index:999;pointer-events:none;box-shadow:0 4px 20px rgba(255,208,64,.2)}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* ── RESET ── */
+.reset-btn{display:block;width:100%;margin-top:16px;background:none;border:1px solid var(--faint);border-radius:10px;padding:10px;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;transition:all .15s}
+.reset-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* ── INSTALL GUIDE ── */
+.install-overlay{position:fixed;inset:0;background:rgba(8,8,15,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:9999;display:flex;align-items:flex-end;justify-content:center;padding:0 14px 0}
+.install-sheet{background:var(--s2);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:28px 24px max(28px,env(safe-area-inset-bottom));width:100%;max-width:480px;animation:slideUp .4s cubic-bezier(.4,0,.2,1)}
+@keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+.install-icon{width:72px;height:72px;border-radius:16px;margin:0 auto 16px;display:block}
+.install-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;text-align:center;margin-bottom:6px;background:linear-gradient(135deg,var(--gold),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.install-sub{font-size:13px;color:var(--muted);text-align:center;margin-bottom:24px;line-height:1.5}
+.install-steps{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}
+.install-step{display:flex;align-items:center;gap:14px;background:var(--s3);border-radius:12px;padding:12px 14px}
+.step-num{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--orange));color:#0a0800;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-text{font-size:13px;line-height:1.4}
+.step-text strong{color:var(--gold)}
+.step-emoji{font-size:20px;flex-shrink:0}
+.install-close{width:100%;background:var(--gold);border:none;border-radius:14px;padding:14px;color:#0a0800;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:all .15s}
+.install-close:hover{background:var(--gold2);color:#fff}
+.install-already{display:block;text-align:center;margin-top:12px;font-size:12px;color:var(--muted);cursor:pointer;padding:4px}
+
+/* ── BOTTOM BAR (standalone mod için) ── */
+.bottom-safe{height:env(safe-area-inset-bottom)}
+.anchor-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.anav-btn{background:var(--s2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:11px;color:var(--muted);cursor:pointer;transition:all .12s;text-decoration:none;white-space:nowrap}
+.anav-btn:hover{color:var(--text);border-color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ── HERO ── -->
+<div class="hero">
+  <div class="hero-top">
+    <div>
+      <h1>Günlük Sistem</h1>
+      <div class="sub">Asistanlık · TUS · Hayat</div>
+    </div>
+    <div class="date-pill">
+      <span class="day" id="hdr-day"></span>
+      <span class="mo" id="hdr-date"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ── ANCHOR NAV ── -->
+<div class="anchor-nav">
+  <a class="anav-btn" href="#sec-puan">⭐ Puan</a>
+  <a class="anav-btn" href="#sec-klinik">🏥 Klinik</a>
+  <a class="anav-btn" href="#sec-kitap">📖 Kitap</a>
+  <a class="anav-btn" href="#sec-soru">❓ Soru Sayacı</a>
+  <a class="anav-btn" href="#sec-sosyal">❤ Sosyal</a>
+  <a class="anav-btn" href="#sec-yatirim">📈 Yatırım</a>
+  <a class="anav-btn" href="#sec-projeler">📁 Projeler</a>
+  <a class="anav-btn" href="#sec-log">📋 Günlük Log</a>
+  <a class="anav-btn" href="#sec-ceza">⚠ Cezalar</a>
+  <a class="anav-btn" href="#sec-odul">🏆 Ödüller</a>
+  <a class="anav-btn" href="#sec-gunce">✍ Günce</a>
+  <a class="anav-btn" href="#sec-takvim">📅 Takvim</a>
+</div>
+
+<!-- ═══════════════ PUAN ═══════════════ -->
+<div id="sec-puan">
+<div class="xp-panel">
+  <div class="xp-top">
+    <div>
+      <div class="xp-lbl">Bugünkü Puan</div>
+      <div class="xp-num" id="score-display">0</div>
+    </div>
+    <div class="xp-right">
+      <div class="xp-lbl">Seviye</div>
+      <div class="xp-level" id="level-display">—</div>
+    </div>
+  </div>
+  <div class="xp-bar-bg"><div class="xp-bar-fill" id="xp-fill" style="width:0%"></div></div>
+  <div class="xp-next" id="xp-next-lbl"></div>
+</div>
+<div class="stat-row">
+  <div class="stat-box"><div class="n" id="streak-n" style="color:var(--orange)">0</div><div class="l">🔥 Seri</div></div>
+  <div class="stat-box"><div class="n" id="best-n" style="color:var(--purple)">0</div><div class="l">⚡ En Yüksek</div></div>
+  <div class="stat-box"><div class="n" id="total-n" style="color:var(--blue)">0</div><div class="l">∑ Toplam</div></div>
+</div>
+</div>
+
+<!-- ═══════════════ KLİNİK GÖREVLER ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">🏥 Klinik & TUS Görevler</div><div class="sd-line"></div></div>
+<div id="sec-klinik" class="sec">
+  <div class="card" id="earn-list"></div>
+</div>
+
+<!-- ═══════════════ KİTAP ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">📖 Kitap Okuma</div><div class="sd-line"></div></div>
+<div id="sec-kitap">
+<div class="book-wrap">
+  <div class="book-top">
+    <div><div class="book-title">Bugün kaç dakika okudun?</div><div style="font-size:10px;color:var(--muted);margin-top:3px">Her 5 dk = +10 puan</div></div>
+    <div class="book-pts" id="book-pts">+0 puan</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px">
+    <div class="book-ctrl">
+      <button class="bc-btn" onclick="adjBook(-5)">−</button>
+      <div class="bc-val" id="book-min">0</div>
+      <button class="bc-btn" onclick="adjBook(5)">+</button>
+    </div>
+    <span style="font-size:13px;color:var(--muted)">dakika</span>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ SORU SAYACI ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">❓ Soru Sayacı</div><div class="sd-line"></div></div>
+<div id="sec-soru">
+<div class="soru-wrap">
+  <div class="soru-top">
+    <div><div class="soru-title">Bugün kaç soru çözdün?</div><div style="font-size:10px;color:var(--muted);margin-top:3px">Her soru = +1 puan</div></div>
+    <div class="soru-pts" id="soru-pts">+0 puan</div>
+  </div>
+  <div class="soru-big">
+    <div class="soru-btns">
+      <button class="sb-btn" onclick="adjSoru(1)">+</button>
+      <button class="sb-btn" onclick="adjSoru(-1)">−</button>
+    </div>
+    <div class="soru-num" id="soru-num">0</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.6">soru<br>çözüldü</div>
+  </div>
+  <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Hızlı ekle:</div>
+  <div class="soru-quick">
+    <button class="sq-btn" onclick="adjSoru(10)">+10</button>
+    <button class="sq-btn" onclick="adjSoru(25)">+25</button>
+    <button class="sq-btn" onclick="adjSoru(50)">+50</button>
+    <button class="sq-btn" onclick="adjSoru(100)">+100</button>
+  </div>
+  <div class="soru-bar-bg"><div class="soru-bar-fill" id="soru-bar" style="width:0%"></div></div>
+  <div class="soru-hint" id="soru-hint">Hedef: 100 soru / gün</div>
+</div>
+</div>
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">❤ Sevdiklerle Sohbet</div><div class="sd-line"></div></div>
+<div id="sec-sosyal">
+  <div style="font-size:11px;color:var(--muted);margin-bottom:8px;padding-left:2px">Her biri +25 puan</div>
+  <div class="social-grid" id="social-grid"></div>
+</div>
+
+<!-- ═══════════════ YATIRIM ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">📈 Yatırım</div><div class="sd-line"></div></div>
+<div id="sec-yatirim" class="sec">
+  <div class="card" id="invest-list"></div>
+</div>
+
+<!-- ═══════════════ PROJELER ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">📁 Projeler</div><div class="sd-line"></div></div>
+<div id="sec-projeler" class="sec">
+  <div id="projects-container"></div>
+</div>
+
+<!-- ═══════════════ GÜNLÜK LOG ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">📋 Günlük Log</div><div class="sd-line"></div></div>
+<div id="sec-log">
+
+  <div class="log-block">
+    <div class="log-hdr">
+      <span class="log-title" style="color:var(--red)">🔪 Bugünkü Ameliyatlar</span>
+      <button class="log-plus" onclick="toggleLogInput('aml')">+</button>
+    </div>
+    <div id="aml-list"></div>
+    <div id="aml-input" style="display:none">
+      <div class="log-inp-row">
+        <input class="add-inp" id="aml-inp" placeholder="Ameliyat, pozisyon, notlar..." onkeydown="if(event.key==='Enter')addLog('aml')">
+        <button class="add-btn" onclick="addLog('aml')">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="log-block">
+    <div class="log-hdr">
+      <span class="log-title" style="color:var(--gold)">💡 Bugün Öğrendiklerim</span>
+      <button class="log-plus" onclick="toggleLogInput('ogr')">+</button>
+    </div>
+    <div id="ogr-list"></div>
+    <div id="ogr-input" style="display:none">
+      <div class="log-inp-row">
+        <input class="add-inp" id="ogr-inp" placeholder="Klinik inci, anatomi, ilaç, TUS notu..." onkeydown="if(event.key==='Enter')addLog('ogr')">
+        <button class="add-btn" onclick="addLog('ogr')">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="log-block">
+    <div class="log-hdr">
+      <span class="log-title" style="color:var(--blue)">❓ Araştıracaklarım</span>
+      <button class="log-plus" onclick="toggleLogInput('mrk')">+</button>
+    </div>
+    <div id="mrk-list"></div>
+    <div id="mrk-input" style="display:none">
+      <div class="log-inp-row">
+        <input class="add-inp" id="mrk-inp" placeholder="Soru, konu, araştırılacak..." onkeydown="if(event.key==='Enter')addLog('mrk')">
+        <button class="add-btn" onclick="addLog('mrk')">+</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════ CEZALAR ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">⚠ Cezalar</div><div class="sd-line"></div></div>
+<div id="sec-ceza">
+  <div id="penalty-list"></div>
+</div>
+
+<!-- ═══════════════ ÖDÜLLER ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">🏆 Ödüller</div><div class="sd-line"></div></div>
+<div id="sec-odul" class="sec">
+  <div class="card" id="reward-list"></div>
+</div>
+
+<!-- ═══════════════ GÜNCE ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">✍ Akşam Günce</div><div class="sd-line"></div></div>
+<div id="sec-gunce">
+  <div class="journal">
+    <textarea id="j-text" placeholder="Bugün neler hissettin? Ne düşündün? Yarına ne bırakmak istiyorsun?" rows="6"></textarea>
+    <div class="journal-foot">
+      <span class="j-chars" id="j-chars">0 karakter</span>
+      <button class="j-save" id="j-save-btn" onclick="saveJournal()">Kaydet +30p</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAKVİM ═══════════════ -->
+<div class="section-divider"><div class="sd-line"></div><div class="sd-label">📅 Takvim & Geçmiş</div><div class="sd-line"></div></div>
+<div id="sec-takvim">
+
+  <div class="cal-wrap">
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="calShift(-1)">‹</button>
+      <div class="cal-month" id="cal-month-label"></div>
+      <button class="cal-nav-btn" onclick="calShift(1)">›</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+
+  <div class="day-view" id="day-view" style="display:none">
+    <div class="day-view-title" id="dv-title"></div>
+    <div id="dv-content"></div>
+  </div>
+
+</div>
+
+<button class="reset-btn" onclick="resetDay()">↺ Bugünü sıfırla</button>
+
+</div><!-- /page -->
+<!-- ── INSTALL GUIDE MODAL ── -->
+<div class="install-overlay" id="install-overlay" style="display:none">
+  <div class="install-sheet">
+    <canvas id="install-icon-canvas" width="72" height="72" class="install-icon"></canvas>
+    <div class="install-title">Ana Ekrana Ekle</div>
+    <div class="install-sub">iPhone'una uygulama gibi yükle,<br>tam ekran & çevrimdışı çalışsın.</div>
+    <div class="install-steps">
+      <div class="install-step">
+        <div class="step-num">1</div>
+        <div class="step-emoji">⬆️</div>
+        <div class="step-text">Safari'de alttaki <strong>Paylaş</strong> butonuna bas</div>
+      </div>
+      <div class="install-step">
+        <div class="step-num">2</div>
+        <div class="step-emoji">➕</div>
+        <div class="step-text"><strong>"Ana Ekrana Ekle"</strong> seçeneğine dokun</div>
+      </div>
+      <div class="install-step">
+        <div class="step-num">3</div>
+        <div class="step-emoji">✅</div>
+        <div class="step-text">Sağ üstten <strong>Ekle</strong>'ye bas — bitti!</div>
+      </div>
+    </div>
+    <button class="install-close" onclick="closeInstall()">Anladım!</button>
+    <span class="install-already" onclick="closeInstall()">Zaten yükledim, kapat</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══ VERİ TANIMLARI ═══
+const EARN_TASKS=[
+  {id:'acil',  name:'1 Acil vaka',               hint:'Günün acil vakasını takip et / sun',          pts:25,icon:'🚨'},
+  {id:'lab',   name:'1 Lab tetkiki',              hint:'Değerler · referans · yorum',                 pts:20,icon:'🧪'},
+  {id:'ilac',  name:'1 İlacın tüm özellikleri',  hint:'Etki mek · doz · YE · KE · etkileşim',       pts:20,icon:'💊'},
+  {id:'slayt', name:'1 Genel cerrahi slaytı',    hint:'Çalış + not çıkar',                           pts:20,icon:'📊'},
+  {id:'sozlu', name:'1 Sözlü soruya cevap',      hint:'Yapılandırılmış, yüksek sesle anlat',         pts:20,icon:'🗣'},
+  {id:'tus',   name:'1 TUS konusu',              hint:'Özet + soru bankası',                          pts:25,icon:'📚'},
+];
+const INVEST_TASKS=[
+  {id:'inv_bak',    name:'Günlük piyasa takibi',       hint:'Piyasaya göz at',                        pts:20,icon:'👁'},
+  {id:'inv_portfoy',name:'Hisse portföyü oluştur/güncelle',hint:'Strateji + seçim',                   pts:30,icon:'📊'},
+];
+const SOCIAL=[
+  {id:'s_beste', name:'Beste Abla', rel:'Abla',    emoji:'👩‍⚕️',color:'#ff44aa'},
+  {id:'s_buse',  name:'Buse Abla',  rel:'Abla',    emoji:'👩',  color:'#cc44ff'},
+  {id:'s_anne',  name:'Anne',       rel:'Aile',    emoji:'🤱',  color:'#ff7722'},
+  {id:'s_baba',  name:'Baba',       rel:'Aile',    emoji:'👨',  color:'#3388ff'},
+  {id:'s_ask',   name:'Sevgilim',   rel:'Sevgili', emoji:'💙',  color:'#22eeff'},
+  {id:'s_arks',  name:'Arkadaşlar', rel:'Sosyal',  emoji:'🤝',  color:'#00ffaa'},
+];
+const PENALTIES=[
+  {id:'p_ig',name:'Instagram açtım',       hint:'Her oturum −15p',      pts:-15,icon:'📱'},
+  {id:'p_yt',name:'YouTube\'a girdim',     hint:'Her oturum −15p',      pts:-15,icon:'📺'},
+  {id:'p_ph',name:'Amaçsız telefon baktım',hint:'Her seferinde −10p',   pts:-10,icon:'🔒'},
+];
+const REWARDS=[
+  {id:'r_dizi',name:'1 Bölüm dizi',  req:120,icon:'🎬'},
+  {id:'r_oyun',name:'Konsol oyunu',  req:160,icon:'🎮'},
+  {id:'r_film',name:'Film izle',     req:200,icon:'🍿'},
+];
+const LEVELS=[
+  {name:'Başlangıç',min:0},{name:'Disiplinli',min:50},{name:'Odaklı',min:100},
+  {name:'Verimli',min:150},{name:'Üretken',min:200},{name:'Elit',min:260},{name:'Efsane',min:320},
+];
+const PROJECTS=[
+  {id:'apandisit',name:'Apandisit Projesi',icon:'🩺',color:'var(--teal)',desc:'Tez + okuma + cerrahi',
+   tasks:[
+    {id:'ap_hoca',  text:'Tez için hocayla konuş',          tag:'tek',     pts:40},
+    {id:'ap_plan',  text:'Okuma planı belirle',             tag:'tek',     pts:30},
+    {id:'ap_soru',  text:'Tez sorusunu netleştir',          tag:'tek',     pts:30},
+    {id:'ap_alv',   text:'Alvarado skoru çalış',            tag:'haftalik',pts:20},
+    {id:'ap_anat',  text:'Apendiks anatomisi',              tag:'haftalik',pts:20},
+    {id:'ap_cer',   text:'Laparoskopik apendektomi tekniği',tag:'haftalik',pts:20},
+    {id:'ap_komp',  text:'Komplikasyonlar & yönetim',       tag:'haftalik',pts:20},
+  ]},
+  {id:'tus',name:'TUS Hazırlık',icon:'📚',color:'var(--purple)',desc:'Ağustos sınavı',
+   tasks:[
+    {id:'tus_plan', text:'16 haftalık planı gözden geçir',  tag:'haftalik',pts:15},
+    {id:'tus_100',  text:'100 soru çöz (Klinisyen)',        tag:'haftalik',pts:25},
+    {id:'tus_konu', text:'Haftanın ana konusunu bitir',     tag:'haftalik',pts:25},
+    {id:'tus_yan',  text:'Yanlışları tekrar et',            tag:'haftalik',pts:20},
+    {id:'tus_spd',  text:'SpeedTUS bir bölüm tara',         tag:'haftalik',pts:15},
+  ]},
+  {id:'klinik',name:'Klinik Gelişim',icon:'🏥',color:'var(--blue)',desc:'Asistanlık becerileri',
+   tasks:[
+    {id:'kl_sut',  text:'Sütür tekrarı',                    tag:'haftalik',pts:20},
+    {id:'kl_hem',  text:'Hemoroid & proktoloji',            tag:'haftalik',pts:20},
+    {id:'kl_her',  text:'Herni onarım prensipleri',         tag:'haftalik',pts:20},
+    {id:'kl_sep',  text:'Sepsis & SIRS kriterleri',         tag:'haftalik',pts:20},
+    {id:'kl_vaka', text:'Bu haftanın vakasını yaz',         tag:'haftalik',pts:25},
+  ]},
+];
+
+// ═══ STATE ═══
+const TODAY=new Date().toDateString();
+function loadState(){
+  const r=localStorage.getItem('ks3_state');
+  if(!r)return freshState();
+  const s=JSON.parse(r);
+  if(s.date!==TODAY){
+    const yd=new Date();yd.setDate(yd.getDate()-1);
+    const m=loadMeta();
+    if(s.date===yd.toDateString()&&s.score>0)m.streak++;
+    else if(s.date!==yd.toDateString())m.streak=0;
+    if(s.score>m.best)m.best=s.score;
+    m.total+=Math.max(0,s.score);
+    saveMeta(m);
+    archiveDay(s); // takvime kaydet
+    const ns=freshState();
+    ns.weekDone=s.weekDone||{};
+    return ns;
+  }
+  return s;
+}
+function freshState(){
+  return{date:TODAY,score:0,done:{},social:{},penalties:{},bookMin:0,
+    journal:'',journalSaved:false,weekDone:{},
+    logs:{aml:[],ogr:[],mrk:[]},customTasks:{},soruCount:0};
+}
+function loadMeta(){const r=localStorage.getItem('ks3_meta');return r?JSON.parse(r):{streak:0,best:0,total:0}}
+function saveMeta(m){localStorage.setItem('ks3_meta',JSON.stringify(m))}
+function saveState(){
+  localStorage.setItem('ks3_state',JSON.stringify(state));
+  archiveDay(state); // her save'de bugünü güncelle
+}
+
+// ═══ ARŞİV (TAKVİM) ═══
+function archiveDay(s){
+  const key='ks3_arc_'+s.date;
+  const snapshot={
+    date:s.date,score:s.score||0,
+    done:s.done||{},social:s.social||{},
+    bookMin:s.bookMin||0,soruCount:s.soruCount||0,
+    penalties:s.penalties||{},
+    journal:s.journal||'',journalSaved:s.journalSaved||false,
+    logs:s.logs||{aml:[],ogr:[],mrk:[]},
+  };
+  localStorage.setItem(key,JSON.stringify(snapshot));
+}
+function getArchive(dateStr){
+  const r=localStorage.getItem('ks3_arc_'+dateStr);
+  return r?JSON.parse(r):null;
+}
+function getArchivedDates(){
+  const keys=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&k.startsWith('ks3_arc_'))keys.push(k.replace('ks3_arc_',''));
+  }
+  return keys;
+}
+
+let state=loadState();
+let meta=loadMeta();
+let calOffset=0; // ay offseti
+
+// ═══ PUAN ═══
+function calcScore(){
+  let s=0;
+  EARN_TASKS.forEach(t=>{if(state.done[t.id])s+=t.pts});
+  INVEST_TASKS.forEach(t=>{if(state.done[t.id])s+=t.pts});
+  SOCIAL.forEach(p=>{if(state.social[p.id])s+=25});
+  s+=Math.floor(state.bookMin/5)*10;
+  PENALTIES.forEach(p=>{s+=(state.penalties[p.id]||0)*p.pts});
+  if(state.journalSaved)s+=30;
+  s+=(state.soruCount||0); // her soru 1 puan
+  // proje puanları (haftalık)
+  PROJECTS.forEach(proj=>{
+    proj.tasks.forEach(t=>{if(state.weekDone[t.id]&&t.pts>0){}}) // sadece haftada bir sayılır
+  });
+  return s;
+}
+function getLevel(sc){let lv=LEVELS[0];for(const l of LEVELS){if(sc>=l.min)lv=l;else break}return lv}
+function updateUI(){
+  const sc=calcScore();state.score=sc;
+  document.getElementById('score-display').textContent=sc;
+  const lv=getLevel(sc);const li=LEVELS.indexOf(lv);const nl=LEVELS[li+1];
+  document.getElementById('level-display').textContent=lv.name;
+  if(nl){
+    document.getElementById('xp-fill').style.width=Math.min(100,Math.round((sc-lv.min)/(nl.min-lv.min)*100))+'%';
+    document.getElementById('xp-next-lbl').textContent=`Sonraki: ${nl.name} — ${nl.min-sc} puan kaldı`;
+  }else{document.getElementById('xp-fill').style.width='100%';document.getElementById('xp-next-lbl').textContent='Maksimum seviye! 🏆'}
+  document.getElementById('streak-n').textContent=meta.streak;
+  document.getElementById('best-n').textContent=Math.max(meta.best,sc);
+  document.getElementById('total-n').textContent=meta.total+Math.max(0,sc);
+  document.querySelectorAll('.rew-row').forEach(el=>{
+    const req=parseInt(el.dataset.req);const lk=sc<req;
+    el.style.opacity=lk?'0.35':'1';
+    el.querySelector('.rstat').textContent=lk?`🔒 ${req-sc}p daha`:'✓ Açık';
+    el.querySelector('.rstat').style.color=lk?'var(--muted)':'var(--green)';
+  });
+}
+
+// ═══ RENDER ═══
+function renderEarn(){
+  document.getElementById('earn-list').innerHTML=EARN_TASKS.map(t=>`
+    <div class="tr ${state.done[t.id]?'done':''}" onclick="toggleDone('${t.id}')">
+      <div class="chk">${state.done[t.id]?'✓':''}</div>
+      <div class="ti"><div class="tn">${t.icon} ${t.name}</div><div class="th">${t.hint}</div></div>
+      <span class="badge bp">+${t.pts}p</span>
+    </div>`).join('');
+}
+function renderInvest(){
+  document.getElementById('invest-list').innerHTML=INVEST_TASKS.map(t=>`
+    <div class="tr ${state.done[t.id]?'done':''}" onclick="toggleDone('${t.id}')">
+      <div class="chk">${state.done[t.id]?'✓':''}</div>
+      <div class="ti"><div class="tn">${t.icon} ${t.name}</div><div class="th">${t.hint}</div></div>
+      <span class="badge bp">+${t.pts}p</span>
+    </div>`).join('');
+}
+function renderSocial(){
+  document.getElementById('social-grid').innerHTML=SOCIAL.map(p=>`
+    <div class="sc ${state.social[p.id]?'done':''}" onclick="toggleSocial('${p.id}')">
+      <div class="sc-av" style="background:${p.color}22">${p.emoji}</div>
+      <div><div class="sc-name">${p.name}</div><div class="sc-rel">${p.rel} · +25p</div></div>
+    </div>`).join('');
+}
+function renderPenalties(){
+  document.getElementById('penalty-list').innerHTML=PENALTIES.map(p=>{
+    const c=state.penalties[p.id]||0;
+    return `<div class="pen ${c>0?'hot':''}">
+      <div class="pen-icon">${p.icon}</div>
+      <div class="pen-info"><div class="pen-name">${p.name}</div><div class="pen-hint">${p.hint}</div></div>
+      <div class="pen-ctrl">
+        <button class="pb" onclick="adjPen('${p.id}',-1)">−</button>
+        <div class="pen-num">${c}</div>
+        <button class="pp" onclick="adjPen('${p.id}',1)">+</button>
+        <span class="badge bn" style="margin-left:4px">${c>0?'-'+(c*Math.abs(p.pts))+'p':p.pts+'p'}</span>
+      </div>
+    </div>`;}).join('');
+}
+function renderRewards(){
+  document.getElementById('reward-list').innerHTML=REWARDS.map(r=>`
+    <div class="tr rew-row" data-req="${r.req}">
+      <div class="ti"><div class="tn">${r.icon} ${r.name}</div><div class="th">${r.req} puan gerekli</div></div>
+      <span class="rstat badge bp">—</span>
+    </div>`).join('');
+}
+function renderBook(){
+  document.getElementById('book-min').textContent=state.bookMin;
+  document.getElementById('book-pts').textContent=`+${Math.floor(state.bookMin/5)*10} puan`;
+}
+function renderSoru(){
+  const c=state.soruCount||0;
+  document.getElementById('soru-num').textContent=c;
+  document.getElementById('soru-pts').textContent=`+${c} puan`;
+  const pct=Math.min(100,Math.round(c/100*100));
+  document.getElementById('soru-bar').style.width=pct+'%';
+  if(c>=100) document.getElementById('soru-hint').textContent=`🎯 Hedef aşıldı! ${c} soru`;
+  else document.getElementById('soru-hint').textContent=`Hedef: 100 soru — ${100-c} kaldı`;
+}
+function renderJournal(){
+  document.getElementById('j-text').value=state.journal||'';
+  updateJChars();
+  if(state.journalSaved){const b=document.getElementById('j-save-btn');b.textContent='✓ Kaydedildi';b.classList.add('saved')}
+}
+function renderProjects(){
+  document.getElementById('projects-container').innerHTML=PROJECTS.map(proj=>{
+    // custom tasks ekle
+    const ct=state.customTasks&&state.customTasks[proj.id]?state.customTasks[proj.id]:[];
+    const allTasks=[...proj.tasks,...ct];
+    const done=allTasks.filter(t=>state.weekDone[t.id]).length;
+    const pct=allTasks.length?Math.round(done/allTasks.length*100):0;
+    return `<div class="proj-card" id="pc-${proj.id}">
+      <div class="proj-hdr" onclick="toggleProj('${proj.id}')">
+        <div class="proj-ico">${proj.icon}</div>
+        <div class="proj-meta">
+          <div class="proj-name">${proj.name}</div>
+          <div class="proj-desc">${proj.desc}</div>
+          <div class="proj-bar-bg"><div class="proj-bar-fill" style="width:${pct}%;background:${proj.color}"></div></div>
+          <div class="proj-stat">${done}/${allTasks.length} görev · %${pct}</div>
+        </div>
+        <div class="proj-chev">▶</div>
+      </div>
+      <div class="proj-body">
+        ${allTasks.map(t=>`
+          <div class="pt ${state.weekDone[t.id]?'done':''}" onclick="toggleWT('${t.id}','${proj.id}')">
+            <div class="chk">${state.weekDone[t.id]?'✓':''}</div>
+            <div class="ti"><div class="tn">${t.text}</div></div>
+            <span class="ptag tag-${t.tag}">${t.tag==='tek'?'Tek seferlik':t.tag==='haftalik'?'Bu hafta':'Sürekli'}</span>
+            ${t.pts>0?`<span class="badge bp" style="margin-left:4px">+${t.pts}p</span>`:''}
+          </div>`).join('')}
+        <div class="add-row">
+          <input class="add-inp" id="pi-${proj.id}" placeholder="Yeni görev ekle..." onkeydown="if(event.key==='Enter')addProjTask('${proj.id}')">
+          <button class="add-btn" onclick="addProjTask('${proj.id}')">+</button>
+        </div>
+      </div>
+    </div>`;}).join('');
+}
+function renderLogs(){
+  const cols={aml:'var(--red)',ogr:'var(--gold)',mrk:'var(--blue)'};
+  ['aml','ogr','mrk'].forEach(t=>{
+    const items=state.logs[t]||[];
+    const el=document.getElementById(t+'-list');
+    el.innerHTML=items.length?items.map((item,i)=>`
+      <div class="log-item">
+        <div class="log-dot" style="background:${cols[t]}"></div>
+        <div class="log-txt">${esc(item)}</div>
+        <button class="log-del" onclick="delLog('${t}',${i})">✕</button>
+      </div>`).join(''):`<div class="log-empty">Henüz eklenmedi.</div>`;
+  });
+}
+
+// ═══ TAKVİM ═══
+const _DAYS2=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+const _MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+function renderCalendar(){
+  const base=new Date();
+  base.setDate(1);
+  base.setMonth(base.getMonth()+calOffset);
+  const year=base.getFullYear();
+  const month=base.getMonth();
+  document.getElementById('cal-month-label').textContent=`${_MONTHS[month]} ${year}`;
+
+  const firstDow=(new Date(year,month,1).getDay()+6)%7; // Mon=0
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const archived=getArchivedDates();
+  const todayStr=new Date().toDateString();
+
+  let html=_DAYS2.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let i=0;i<firstDow;i++)html+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=new Date(year,month,d).toDateString();
+    const isToday=ds===todayStr;
+    const isSel=ds===selectedDate;
+    const hasData=archived.includes(ds)||(ds===todayStr&&state.score>0);
+    html+=`<div class="cal-day${isToday?' today':''}${isSel?' selected':''}${hasData?' has-data':''}" onclick="selectDay('${ds}')">${d}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+}
+
+let selectedDate=null;
+function calShift(d){calOffset+=d;renderCalendar()}
+
+function selectDay(ds){
+  selectedDate=ds;
+  renderCalendar();
+  showDayView(ds);
+}
+
+function showDayView(ds){
+  const dv=document.getElementById('day-view');
+  const isToday=ds===TODAY;
+  const snap=isToday?state:getArchive(ds);
+
+  const d=new Date(ds);
+  const label=`${d.getDate()} ${_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  document.getElementById('dv-title').textContent=`📅 ${label}`;
+
+  if(!snap){
+    document.getElementById('dv-content').innerHTML=`<div class="dv-empty">Bu güne ait kayıt bulunamadı.</div>`;
+    dv.style.display='block';
+    dv.scrollIntoView({behavior:'smooth',block:'nearest'});
+    return;
+  }
+
+  const allEarn=[...EARN_TASKS,...INVEST_TASKS];
+  const doneEarn=allEarn.filter(t=>snap.done&&snap.done[t.id]).map(t=>`${t.icon} ${t.name}`);
+  const doneSoc=SOCIAL.filter(p=>snap.social&&snap.social[p.id]).map(p=>`${p.emoji} ${p.name}`);
+  const penHtml=PENALTIES.map(p=>{const c=snap.penalties&&snap.penalties[p.id]||0;return c>0?`${p.icon} ${p.name} ×${c}`:null}).filter(Boolean);
+
+  let html=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--gold)">⭐ Toplam Puan</div>
+    <div class="dv-score">${snap.score||0}</div>
+  </div>`;
+
+  if(doneEarn.length){html+=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--green)">✓ Tamamlanan Görevler</div>
+    <div class="dv-done-list">${doneEarn.join('<br>')}</div>
+  </div>`;}
+
+  if(doneSoc.length){html+=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--pink)">❤ Sohbet Edilenler</div>
+    <div class="dv-done-list">${doneSoc.join('<br>')}</div>
+  </div>`;}
+
+  if(snap.bookMin>0){html+=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--orange)">📖 Kitap Okuma</div>
+    <div class="dv-item">${snap.bookMin} dakika · +${Math.floor(snap.bookMin/5)*10} puan</div>
+  </div>`;}
+
+  if(snap.soruCount>0){html+=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--cyan)">❓ Çözülen Soru</div>
+    <div class="dv-item">${snap.soruCount} soru · +${snap.soruCount} puan</div>
+  </div>`;}
+
+  if(penHtml.length){html+=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--red)">⚠ Cezalar</div>
+    <div class="dv-done-list">${penHtml.join('<br>')}</div>
+  </div>`;}
+
+  const logs=snap.logs||{};
+  if(logs.aml&&logs.aml.length){html+=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--red)">🔪 Ameliyatlar</div>
+    ${logs.aml.map(i=>`<div class="dv-item">${esc(i)}</div>`).join('')}
+  </div>`;}
+  if(logs.ogr&&logs.ogr.length){html+=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--gold)">💡 Öğrenilen</div>
+    ${logs.ogr.map(i=>`<div class="dv-item">${esc(i)}</div>`).join('')}
+  </div>`;}
+  if(logs.mrk&&logs.mrk.length){html+=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--blue)">❓ Araştırılacak</div>
+    ${logs.mrk.map(i=>`<div class="dv-item">${esc(i)}</div>`).join('')}
+  </div>`;}
+
+  if(snap.journal){html+=`<div class="dv-section">
+    <div class="dv-label" style="color:var(--purple)">✍ Günce</div>
+    <div class="dv-item" style="font-style:italic;line-height:1.6">${esc(snap.journal)}</div>
+  </div>`;}
+
+  document.getElementById('dv-content').innerHTML=html;
+  dv.style.display='block';
+  setTimeout(()=>dv.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+
+// ═══ AKSIYONLAR ═══
+function toggleDone(id){
+  state.done[id]=!state.done[id];
+  const t=[...EARN_TASKS,...INVEST_TASKS].find(t=>t.id===id);
+  toast(state.done[id]?`+${t.pts}p! ${t.icon}`:`−${t.pts}p`);
+  saveState();renderEarn();renderInvest();updateUI();
+}
+function toggleSocial(id){
+  state.social[id]=!state.social[id];
+  const p=SOCIAL.find(p=>p.id===id);
+  toast(state.social[id]?`${p.emoji} ${p.name} +25p`:`${p.name} kaldırıldı`);
+  saveState();renderSocial();updateUI();
+}
+function adjPen(id,d){
+  state.penalties[id]=Math.max(0,(state.penalties[id]||0)+d);
+  const p=PENALTIES.find(p=>p.id===id);
+  if(d>0)toast(`${p.icon} ${p.name} ${p.pts}p`);
+  saveState();renderPenalties();updateUI();
+}
+function adjBook(d){
+  state.bookMin=Math.max(0,state.bookMin+d);
+  saveState();renderBook();updateUI();
+  if(d>0)toast(`📖 ${state.bookMin}dk → +${Math.floor(state.bookMin/5)*10}p`);
+}
+function adjSoru(d){
+  state.soruCount=Math.max(0,(state.soruCount||0)+d);
+  saveState();renderSoru();updateUI();
+  if(d>0){
+    const c=state.soruCount;
+    if(c===50)toast('🎯 50 soru! Yarı yoldasın!');
+    else if(c===100)toast('🔥 100 soru hedefi tamamlandı!');
+    else if(c%25===0&&c>0)toast(`❓ ${c} soru → +${c}p`);
+    else toast(`❓ +${d} soru → toplam ${c}p`);
+  }
+}
+function saveJournal(){
+  const txt=document.getElementById('j-text').value.trim();
+  if(!txt){toast('Önce bir şeyler yaz ✍');return}
+  state.journal=txt;state.journalSaved=true;saveState();
+  const b=document.getElementById('j-save-btn');b.textContent='✓ Kaydedildi +30p';b.classList.add('saved');
+  toast('✍ Günce kaydedildi +30p');updateUI();
+}
+document.getElementById('j-text').addEventListener('input',function(){
+  state.journal=this.value;
+  if(state.journalSaved){state.journalSaved=false;const b=document.getElementById('j-save-btn');b.textContent='Kaydet +30p';b.classList.remove('saved')}
+  updateJChars();saveState();updateUI();
+});
+function updateJChars(){document.getElementById('j-chars').textContent=document.getElementById('j-text').value.length+' karakter'}
+function toggleProj(id){document.getElementById('pc-'+id).classList.toggle('open')}
+function toggleWT(id,projId){
+  state.weekDone[id]=!state.weekDone[id];
+  const proj=PROJECTS.find(p=>p.id===projId);
+  const ct=state.customTasks&&state.customTasks[projId]?state.customTasks[projId]:[];
+  const task=[...(proj?proj.tasks:[]),...ct].find(t=>t.id===id);
+  if(task&&task.pts>0)toast(state.weekDone[id]?`✓ +${task.pts}p`:`−${task.pts}p`);
+  saveState();renderProjects();
+}
+function addProjTask(projId){
+  const inp=document.getElementById('pi-'+projId);
+  const txt=inp.value.trim();if(!txt)return;
+  if(!state.customTasks)state.customTasks={};
+  if(!state.customTasks[projId])state.customTasks[projId]=[];
+  const nid='ct_'+Date.now();
+  state.customTasks[projId].push({id:nid,text:txt,tag:'tek',pts:20});
+  inp.value='';saveState();renderProjects();
+  document.getElementById('pc-'+projId).classList.add('open');
+  toast('Görev eklendi!');
+}
+function toggleLogInput(t){
+  const el=document.getElementById(t+'-input');
+  el.style.display=el.style.display==='none'?'block':'none';
+  if(el.style.display==='block')document.getElementById(t+'-inp').focus();
+}
+function addLog(t){
+  const inp=document.getElementById(t+'-inp');
+  const txt=inp.value.trim();if(!txt)return;
+  if(!state.logs[t])state.logs[t]=[];
+  state.logs[t].push(txt);inp.value='';
+  saveState();renderLogs();
+  const lb={aml:'🔪 Ameliyat eklendi',ogr:'💡 Not eklendi',mrk:'❓ Soru eklendi'};
+  toast(lb[t]||'Eklendi');
+}
+function delLog(t,i){state.logs[t].splice(i,1);saveState();renderLogs()}
+function resetDay(){
+  if(!confirm('Bugünü tamamen sıfırlamak istiyor musun?'))return;
+  const wd=state.weekDone;const ct=state.customTasks;
+  state=freshState();state.weekDone=wd;state.customTasks=ct;
+  saveState();renderAll();
+}
+
+// ═══ TOAST ═══
+let _tt;
+function toast(msg){
+  const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),2400);
+}
+
+// ═══ UTILS ═══
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+// ═══ RENDER ALL ═══
+function renderAll(){
+  renderEarn();renderInvest();renderSocial();renderPenalties();renderRewards();
+  renderBook();renderSoru();renderJournal();renderProjects();renderLogs();renderCalendar();updateUI();
+}
+
+// ═══ PWA SETUP ═══
+(function(){
+  // ── 1. İkon oluştur (canvas) ──
+  function makeIcon(size){
+    const c=document.createElement('canvas');
+    c.width=c.height=size;
+    const ctx=c.getContext('2d');
+    // Arka plan
+    const bg=ctx.createRadialGradient(size*.3,size*.25,0,size/2,size/2,size*.7);
+    bg.addColorStop(0,'#1e1e40');bg.addColorStop(1,'#08080f');
+    const r=size*.18;
+    ctx.beginPath();
+    ctx.moveTo(r,0);ctx.lineTo(size-r,0);ctx.quadraticCurveTo(size,0,size,r);
+    ctx.lineTo(size,size-r);ctx.quadraticCurveTo(size,size,size-r,size);
+    ctx.lineTo(r,size);ctx.quadraticCurveTo(0,size,0,size-r);
+    ctx.lineTo(0,r);ctx.quadraticCurveTo(0,0,r,0);
+    ctx.closePath();ctx.fillStyle=bg;ctx.fill();
+    // Glow
+    const glow=ctx.createRadialGradient(size*.3,size*.2,0,size*.3,size*.2,size*.5);
+    glow.addColorStop(0,'rgba(51,136,255,0.25)');glow.addColorStop(1,'transparent');
+    ctx.fillStyle=glow;ctx.fill();
+    // K harfi
+    ctx.save();
+    ctx.shadowColor='rgba(255,208,64,0.6)';ctx.shadowBlur=size*.08;
+    ctx.fillStyle='#ffd040';
+    ctx.font=`900 ${size*.58}px system-ui,-apple-system,sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('K',size*.5,size*.54);
+    ctx.restore();
+    // Pembe nokta
+    ctx.save();
+    ctx.shadowColor='rgba(255,68,170,0.8)';ctx.shadowBlur=size*.06;
+    ctx.fillStyle='#ff44aa';
+    ctx.beginPath();ctx.arc(size*.76,size*.26,size*.08,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    // Yeşil nokta
+    ctx.save();
+    ctx.shadowColor='rgba(0,255,170,0.6)';ctx.shadowBlur=size*.04;
+    ctx.fillStyle='#00ffaa';
+    ctx.beginPath();ctx.arc(size*.22,size*.74,size*.05,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    return c;
+  }
+  // Ana ekrandaki icon canvas
+  const ic=document.getElementById('install-icon-canvas');
+  if(ic){const ctx=ic.getContext('2d');const src=makeIcon(72);ctx.drawImage(src,0,0);}
+  // apple-touch-icon
+  try{
+    const big=makeIcon(512);
+    const link=document.getElementById('pwa-icon');
+    if(link)link.href=big.toDataURL('image/png');
+  }catch(e){}
+
+  // ── 2. Manifest ──
+  const manifest={
+    name:'Kaan — Günlük Sistem',
+    short_name:'Günlük',
+    description:'Asistanlık · TUS · Hayat takip sistemi',
+    start_url:'.',
+    display:'standalone',
+    background_color:'#08080f',
+    theme_color:'#08080f',
+    orientation:'portrait-primary',
+    icons:[{src:'data:image/png;base64,iVBORw0KGgo=',sizes:'512x512',type:'image/png',purpose:'any maskable'}]
+  };
+  try{
+    const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const ml=document.getElementById('pwa-manifest');
+    if(ml)ml.href=url;
+  }catch(e){}
+
+  // ── 3. Service Worker (HTTPS'de çalışır) ──
+  if('serviceWorker' in navigator && location.protocol==='https:'){
+    const sw=`
+const CACHE='kaan-v2';
+const URL_TO_CACHE=self.location.href.replace('/sw.js','');
+self.addEventListener('install',e=>{
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll([])));
+});
+self.addEventListener('activate',e=>{
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch',e=>{
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{
+    const rc=res.clone();
+    caches.open(CACHE).then(c=>c.put(e.request,rc));
+    return res;
+  }).catch(()=>caches.match(e.request))));
+});`;
+    try{
+      const blob=new Blob([sw],{type:'text/javascript'});
+      const url=URL.createObjectURL(blob);
+      navigator.serviceWorker.register(url,{scope:'./'}).catch(()=>{});
+    }catch(e){}
+  }
+
+  // ── 4. Install guide ──
+  const isStandalone=window.navigator.standalone===true||window.matchMedia('(display-mode:standalone)').matches;
+  const shown=localStorage.getItem('pwa_guide_shown');
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  if(!isStandalone && isIOS && !shown){
+    setTimeout(()=>{
+      document.getElementById('install-overlay').style.display='flex';
+    },1500);
+  }
+
+  // iOS: bounce scroll'u devre dışı bırak (uygulama hissi)
+  if(isStandalone){
+    document.body.style.overscrollBehavior='none';
+    document.documentElement.style.overscrollBehavior='none';
+  }
+})();
+
+function closeInstall(){
+  document.getElementById('install-overlay').style.display='none';
+  localStorage.setItem('pwa_guide_shown','1');
+}
+
+// Ana ekrana ekle butonunu hero'ya ekle (iOS değilse veya standalone değilse)
+(function(){
+  if(window.navigator.standalone===true||window.matchMedia('(display-mode:standalone)').matches)return;
+  const btn=document.createElement('button');
+  btn.textContent='📲 Ana Ekrana Ekle';
+  btn.style.cssText='background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:11px;color:var(--gold);cursor:pointer;margin-top:8px;font-family:inherit;display:block;transition:all .15s';
+  btn.onclick=()=>{document.getElementById('install-overlay').style.display='flex';};
+  const sub=document.querySelector('.hero .sub');
+  if(sub)sub.after(btn);
+})();
+const _n=new Date();
+const _DL=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+document.getElementById('hdr-day').textContent=_DL[_n.getDay()];
+document.getElementById('hdr-date').textContent=`${_n.getDate()} ${_MONTHS[_n.getMonth()]} ${_n.getFullYear()}`;
+
+// custom tasks geri yükle
+if(state.customTasks){
+  Object.entries(state.customTasks).forEach(([pid,tasks])=>{
+    const proj=PROJECTS.find(p=>p.id===pid);
+    if(proj)tasks.forEach(ct=>{if(!proj.tasks.find(t=>t.id===ct.id))proj.tasks.push({id:ct.id,text:ct.text,tag:'tek',pts:20})});
+  });
+}
+
+renderAll();
+</script>
+</body>
+</html>
